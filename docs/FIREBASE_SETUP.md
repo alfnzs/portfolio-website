@@ -9,7 +9,7 @@ This guide connects the portfolio to your own Firebase project. It takes about 2
 > - Enable **Storage**, **Functions**, **Hosting**, or **App Hosting**
 > - Choose Firestore **Enterprise edition**
 >
-> Images and the CV will use Vercel Blob (free) in Phase 4.
+> Images and the CV are stored in Vercel Blob (free) instead — see [VERCEL_SETUP.md](VERCEL_SETUP.md).
 
 ---
 
@@ -196,9 +196,11 @@ Open http://localhost:3000.
 
 ---
 
-## Step 11 — Edit content in the Firebase Console
+## Step 11 — Edit content
 
-Until the admin CMS exists (Phase 4), you can make small edits directly in the Console.
+**Normally, use the admin area:** open `/admin` (for example http://localhost:3000/admin), sign in with the account from Step 6, and edit there. Saving updates the website immediately, and every change is checked before it's stored.
+
+You can still edit directly in the Firebase Console, for example to fix something quickly. The rest of this step explains how.
 
 ### Try it
 
@@ -213,7 +215,7 @@ Until the admin CMS exists (Phase 4), you can make small edits directly in the C
 
 4. Refresh http://localhost:3000. The new text appears under the photo.
 
-> **Why the extra command?** Pages are cached so the site stays fast and uses very few free Firestore reads. On the Spark plan Firestore can't notify the website automatically (that needs Cloud Functions, which requires Blaze), so `npm run revalidate` tells the site to refresh. Once the CMS is built, saving there refreshes automatically.
+> **Why the extra command?** Pages are cached so the site stays fast and uses very few free Firestore reads. On the Spark plan Firestore can't notify the website automatically (that needs Cloud Functions, which requires Blaze), so `npm run revalidate` tells the site to refresh. Saving in the admin area refreshes automatically; the admin dashboard also has a **Refresh public site** button that does the same as this command.
 
 ### Field types — get these right
 
@@ -236,7 +238,7 @@ The site validates everything it reads, so a mistake **won't break the website**
 
 Run `npm run content:check` at any time to list anything that was fixed up or skipped, so you can correct it.
 
-**Tip:** for big changes, such as adding a whole new project with its test artifacts, it's easier to wait for the CMS in Phase 4. The Console is best for quick text edits.
+**Tip:** for big changes, such as adding a whole new project with its test artifacts, use the admin area. The Console is best for quick text edits.
 
 ---
 

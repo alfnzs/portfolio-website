@@ -8,10 +8,13 @@ const nextConfig: NextConfig = {
   experimental: {
     agentFeedback: true,
     serverActions: {
-      // Media + CV uploads (Phase 4, Vercel Blob) go through Server Actions.
-      // Vercel caps request bodies at 4.5MB, so stay under that.
-      bodySizeLimit: "4mb",
+      // Uploads go browser → Vercel Blob directly; actions only carry JSON.
+      bodySizeLimit: "1mb",
     },
+  },
+  images: {
+    // CMS uploads (Vercel Blob public stores). Other hosts render unoptimized.
+    remotePatterns: [{ protocol: "https", hostname: "*.public.blob.vercel-storage.com" }],
   },
   cacheComponents: true,
   partialPrefetching: true,

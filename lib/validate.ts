@@ -19,6 +19,7 @@ import type {
   ExperienceType,
   ImageRef,
   LinkRef,
+  MediaItem,
   Project,
   ProjectCategory,
   ProjectStatus,
@@ -58,6 +59,19 @@ function reader(where: string, raw: unknown, warn: Warn) {
     optStr(field: string): string | undefined {
       const v = this.str(field);
       return v || undefined;
+    },
+
+    /** A link target: http(s), mailto:, or a site path. Anything else is dropped. */
+    url(field: string, fallback = ""): string {
+      const v = this.str(field);
+      if (!v) return fallback;
+      if (isSafeUrl(v)) return v;
+      bad(field, v, "a link starting with https://, mailto: or /");
+      return fallback;
+    },
+
+    optUrl(field: string): string | undefined {
+      return this.url(field) || undefined;
     },
 
     num(field: string, fallback: number): number {
@@ -132,7 +146,7 @@ function reader(where: string, raw: unknown, warn: Warn) {
       return this.objList(field)
         .map((item, i) => {
           const r = reader(`${where}.${field}[${i}]`, item, warn);
-          return { label: r.str("label"), url: r.str("url") };
+          return { label: r.str("label"), url: r.url("url") };
         })
         .filter((l) => l.url && l.label);
     },
@@ -160,12 +174,18 @@ function reader(where: string, raw: unknown, warn: Warn) {
 /** An image is { url, alt, caption? }; a bare URL string is also accepted. */
 function toImage(where: string, v: unknown, fallback: ImageRef, warn: Warn): ImageRef {
   if (v === undefined || v === null) return fallback;
-  if (typeof v === "string") return { url: v.trim(), alt: fallback.alt };
+  if (typeof v === "string") {
+    if (!v.trim() || isSafeUrl(v.trim())) return { url: v.trim(), alt: fallback.alt };
+    warn(`${where}: expected a link starting with https:// or /, got "${v.slice(0, 40)}" — using a default.`);
+    return fallback;
+  }
   if (!isObj(v)) {
     warn(`${where}: expected an object with url and alt, got ${describe(v)} — using a default.`);
     return fallback;
   }
-  const url = typeof v.url === "string" && v.url.trim() ? v.url.trim() : fallback.url;
+  const rawUrl = typeof v.url === "string" ? v.url.trim() : "";
+  if (rawUrl && !isSafeUrl(rawUrl)) warn(`${where}.url: expected a link starting with https:// or /, got "${rawUrl.slice(0, 40)}" — using a default.`);
+  const url = rawUrl && isSafeUrl(rawUrl) ? rawUrl : fallback.url;
   const alt = typeof v.alt === "string" && v.alt.trim() ? v.alt.trim() : fallback.alt;
   if (url && !alt) warn(`${where}.alt: missing alt text.`);
   const caption = typeof v.caption === "string" && v.caption.trim() ? v.caption.trim() : undefined;
@@ -177,6 +197,17 @@ function describe(v: unknown): string {
   if (Array.isArray(v)) return "a list";
   if (typeof v === "string") return `"${v.length > 40 ? `${v.slice(0, 40)}…` : v}"`;
   return typeof v;
+}
+
+/**
+ * Content can be typed into the Console or the CMS, so link targets are
+ * restricted to schemes that can't run script: http(s), mailto:, or a path
+ * on this site. Blocks javascript:, data:, vbscript:, protocol-relative //…
+ */
+export function isSafeUrl(value: string): boolean {
+  const v = value.trim();
+  if (v.startsWith("/")) return !v.startsWith("//") && !v.startsWith("/\\");
+  return /^(https?:\/\/[^\s/]|mailto:)/i.test(v);
 }
 
 const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -198,6 +229,11 @@ export function normalizeProfile(raw: unknown, defaults: SiteProfile, warn: Warn
     const v = r.str(field);
     if (!v) warn(`${where}.${field}: missing — using the default.`);
     return v || (defaults[field] as string);
+  };
+  const link = (field: "linkedin" | "github" | "cvUrl") => {
+    const v = r.url(field);
+    if (!v && !r.has(field)) warn(`${where}.${field}: missing — using the default.`);
+    return v || defaults[field];
   };
   const list = (field: keyof SiteProfile & string) => {
     const v = r.strList(field);
@@ -224,16 +260,16 @@ export function normalizeProfile(raw: unknown, defaults: SiteProfile, warn: Warn
     location: text("location"),
     availability: text("availability"),
     email: text("email"),
-    linkedin: text("linkedin"),
-    github: text("github"),
-    cvUrl: text("cvUrl"),
+    linkedin: link("linkedin"),
+    github: link("github"),
+    cvUrl: link("cvUrl"),
     cvUpdated: cvUpdated || undefined,
     evidence: list("evidence"),
     footerText: text("footerText"),
     seo: {
       title: seo.str("title") || defaults.seo.title,
       description: seo.str("description") || defaults.seo.description,
-      ogImage: seo.optStr("ogImage"),
+      ogImage: seo.optUrl("ogImage"),
     },
     updatedAt: r.optStr("updatedAt"),
   };
@@ -313,8 +349,8 @@ function normalizeArtifact(raw: unknown, where: string, index: number, warn: War
     expected: r.optStr("expected"),
     actual: r.optStr("actual"),
     severity,
-    attachmentUrl: r.optStr("attachmentUrl"),
-    link: r.optStr("link"),
+    attachmentUrl: r.optUrl("attachmentUrl"),
+    link: r.optUrl("link"),
     sanitized: r.bool("sanitized", false),
     order: r.num("order", index),
   };
@@ -453,8 +489,56 @@ export function normalizeCertification(id: string, raw: unknown, warn: Warn): Ce
     issuer: r.str("issuer"),
     issuedDate: r.month("issuedDate"),
     expiryDate: r.month("expiryDate") || undefined,
-    credentialUrl: r.optStr("credentialUrl"),
+    credentialUrl: r.optUrl("credentialUrl"),
     order: r.num("order", LAST),
     updatedAt: r.optStr("updatedAt"),
   };
+}
+
+/* ------------------------------------------------------------------ */
+/* Media                                                               */
+/* ------------------------------------------------------------------ */
+
+export function normalizeMedia(id: string, raw: unknown, warn: Warn): MediaItem | null {
+  const where = `media/${id}`;
+  const r = reader(where, raw, warn);
+  const url = r.url("url");
+  if (!url) {
+    warn(`${where}: skipped — a media item needs a url.`);
+    return null;
+  }
+  return {
+    id,
+    url,
+    path: r.str("path"),
+    fileName: r.str("fileName") || url.split("/").pop() || "file",
+    contentType: r.str("contentType"),
+    size: r.num("size", 0),
+    alt: r.str("alt"),
+    caption: r.optStr("caption"),
+    attribution: r.optStr("attribution"),
+    createdAt: r.str("createdAt"),
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* Strict mode (CMS saves)                                             */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Run a normalizer and collect its warnings. The CMS refuses to save when
+ * there are any, so stored data never depends on the public site's
+ * fallbacks. Warnings start with the document path; strip it for display.
+ */
+export function strict<T>(run: (warn: Warn) => T | null): { value: T | null; errors: string[] } {
+  const errors: string[] = [];
+  const value = run((message) =>
+    errors.push(
+      message
+        .replace(/^[a-zA-Z]+\/[^.:]+[.:]\s?/, "") // "projects/abc." prefix
+        .replace(/ — using (a|the) default\.$/, ".")
+        .replace(/^([\w.[\]]+): missing\.$/, "$1 is required."),
+    ),
+  );
+  return { value, errors };
 }

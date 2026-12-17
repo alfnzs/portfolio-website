@@ -7,9 +7,16 @@ import { TrackProjectView } from "@/components/site/tracked";
 
 /**
  * Published projects are prerendered at build time. Projects published later
- * get the App Shell on their first visit and are cached after that (ISR with
- * Cache Components). Drafts and archived projects return 404.
+ * are rendered on their first visit and cached after that (ISR with Cache
+ * Components). Drafts and archived projects show the not-found page.
  */
+/**
+ * Projects published after the build: make the first visit wait for a
+ * complete, fresh render. Without this, the first visitor is served the
+ * build-time fallback and can see "not found" for a just-published project.
+ */
+export const ensureStatic = "navigation";
+
 export async function generateStaticParams() {
   const projects = await getPublishedProjects();
   // Cache Components needs at least one param; the placeholder 404s.

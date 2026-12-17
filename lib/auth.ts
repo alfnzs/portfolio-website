@@ -1,6 +1,7 @@
 import "server-only";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { checkAdmin, type AdminUser } from "./admin-rule";
 import { adminAuth, isFirebaseConfigured } from "./firebase/admin";
 
@@ -25,6 +26,10 @@ export async function getAdminUser(): Promise<AdminUser | null> {
   if (!isFirebaseConfigured) return null;
   const cookie = (await cookies()).get(SESSION_COOKIE)?.value;
   if (!cookie) return null;
+  // Verification (and everything an admin page loads after it) must happen
+  // for a real request only — never inside a prefetched App Shell, where
+  // session data can be available but time and network reads are not.
+  await connection();
   try {
     // checkRevoked: sign-out and disabled accounts take effect immediately.
     const decoded = await adminAuth().verifySessionCookie(cookie, true);

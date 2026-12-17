@@ -2,6 +2,7 @@ import Image from "next/image";
 import type { ReactNode } from "react";
 import { CATEGORY_LABEL, type ImageRef, type ProjectCategory } from "@/lib/types";
 import { cx } from "@/lib/ui";
+import { isBlobUrl } from "@/lib/admin/media";
 
 /** Category tag — lime dot for QA, violet dot for Web (text carries meaning too). */
 export function CategoryTag({ category, className }: { category: ProjectCategory; className?: string }) {
@@ -80,7 +81,9 @@ export function Picture({
   if (!image?.url) {
     return <div className={cx("h-full w-full bg-elevated", className)} role="img" aria-label={image?.alt ?? ""} />;
   }
-  const isSvg = /\.svg($|\?)/i.test(image.url);
+  // Optimize local files and Vercel Blob uploads (allowlisted in next.config.ts).
+  // Any other pasted URL is served as-is, so an unknown host can't break the page.
+  const optimizable = (image.url.startsWith("/") || isBlobUrl(image.url)) && !/\.svg($|\?)/i.test(image.url);
   return (
     <Image
       src={image.url}
@@ -88,7 +91,7 @@ export function Picture({
       fill
       sizes={sizes}
       priority={priority}
-      unoptimized={isSvg}
+      unoptimized={!optimizable}
       className={cx("object-cover", className)}
     />
   );
