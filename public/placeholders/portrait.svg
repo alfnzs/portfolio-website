@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 1000" width="800" height="1000">
+<rect width="800" height="1000" fill="#1a1826"/>
+<circle cx="400" cy="400" r="150" fill="#2a2738"/>
+<path d="M140 1000c0-170 116-300 260-300s260 130 260 300z" fill="#2a2738"/>
+<text x="400" y="940" text-anchor="middle" fill="#8b8796" font-family="monospace" font-size="24">PLACEHOLDER PORTRAIT</text></svg>

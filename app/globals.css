@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — from styles.md ("Modern & Clean Portfolio").
+ * Dark plum canvas, off-white text, one primary accent (lime).
+ * Pink / violet are reserved for small labels only.
+ */
+@theme {
+  --color-bg: #11101a;
+  --color-elevated: #171522;
+  --color-panel: #15131f;
+  --color-grid: #211e2c;
+  --color-line: #34313f;
+  --color-fg: #f5f4f7;
+  --color-muted: #a5a1ae;
+  /* styles.md uses #777381; nudged lighter to pass WCAG AA for small text. */
+  --color-subtle: #8b8796;
+  --color-accent: #b6e83a;
+  --color-accent-ink: #1a2205;
+  --color-pink: #e978a8;
+  --color-violet: #8875e8;
+  --color-danger: #f07a6e;
+
+  --font-sans: var(--font-jakarta), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+
+  --ease-out: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    background: var(--color-bg);
+  }
+  /* Background lives on <html> only, so the fixed grid layer (z -10) shows through. */
+  body {
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: var(--color-accent);
+    color: var(--color-accent-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* Centered content container with responsive gutters. */
+@utility container-page {
+  width: 100%;
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 64px);
+}
+
+/*
+ * Subtle background grid. Fixed behind content, fading out toward the
+ * bottom so dense text sections sit on a calmer surface.
+ */
+@utility bg-grid {
+  background-image:
+    linear-gradient(to right, rgb(110 101 135 / 0.12) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(110 101 135 / 0.12) 1px, transparent 1px);
+  background-size: 40px 40px;
+  mask-image: linear-gradient(to bottom, black 0, black 520px, transparent 1100px);
+  @media (width >= 48rem) {
+    background-size: 64px 64px;
+  }
+}
+
+/* Small monospace label used for step numbers, dates, and metadata. */
+@utility label-mono {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  letter-spacing: 0.02em;
+  color: var(--color-subtle);
+}
+
+/* Long-form text. */
+@utility prose-body {
+  max-width: 68ch;
+  font-size: 1.0625rem;
+  line-height: 1.7;
+  color: var(--color-muted);
+}
+
+@utility skip-link {
+  position: absolute;
+  left: 16px;
+  top: -48px;
+  z-index: 100;
+  padding: 8px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--color-accent);
+  color: var(--color-accent-ink);
+  font-weight: 600;
+  &:focus {
+    top: 12px;
+  }
+}
