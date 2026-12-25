@@ -41,13 +41,20 @@ This puts the site online and turns on image and CV uploads. It takes about 20 m
 
    **Don't add `ALLOW_SEED_CONTENT`.** If a variable is missing or wrong, the build stops and the log names it — that's intended.
 
+   **Node.js version:** `package.json` pins Node 22 (`"engines": {"node": "22.x"}`), and Vercel uses that automatically. Don't lower it in **Settings → Build and Deployment**: on older Node versions the admin sign-in crashes (Firebase Admin needs Node 22).
+
 4. Click **Deploy**. When it finishes you get an address like `https://qa-portfolio-website-xxxx.vercel.app`.
 5. **Settings → Environment Variables:** add `NEXT_PUBLIC_SITE_URL` with that address (or your own domain later). Then **Deployments → ⋯ on the latest → Redeploy**.
 
 ## Step 3 — Turn on uploads (Vercel Blob)
 
-1. In the Vercel project: **Storage → Create Database → Blob**. Name it (for example `portfolio-media`), connect it to this project, and keep the default (public) access.
-2. Vercel adds `BLOB_READ_WRITE_TOKEN` to the project automatically. **Redeploy** once so the site picks it up.
+1. In the Vercel project: **Storage → Create Database → Blob**, and fill in the form:
+   - **Store Name:** for example `portfolio-media`.
+   - **Region:** the default is fine.
+   - **Access: Public**, even though Vercel recommends Private. Visitors must be able to see your images and CV without signing in, and only the admin can upload or delete. Don't upload anything confidential: anyone with a file's link can open it.
+   - **Custom Environment Variable Prefix:** leave it empty (the default is `BLOB`).
+   - **Tick "Add a read-write token env var to this connection".** Without it, uploads stay switched off.
+2. Check **Settings → Environment Variables**: `BLOB_READ_WRITE_TOKEN` should be listed. **Redeploy** once so the site picks it up.
 3. **For local testing:** open the Blob store, copy the **read-write token**, and add this line to your `.env.local` yourself:
 
    ```
